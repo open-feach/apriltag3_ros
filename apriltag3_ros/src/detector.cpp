@@ -39,13 +39,13 @@ struct FamilyDef
 const std::unordered_map<std::string, FamilyDef> & familyRegistry()
 {
   static const std::unordered_map<std::string, FamilyDef> registry = {
-    {"tag16h5",          {tag16h5_create,          tag16h5_destroy}},
-    {"tag25h9",          {tag25h9_create,          tag25h9_destroy}},
-    {"tag36h10",         {tag36h10_create,         tag36h10_destroy}},
-    {"tag36h11",         {tag36h11_create,         tag36h11_destroy}},
-    {"tagCircle21h7",    {tagCircle21h7_create,    tagCircle21h7_destroy}},
-    {"tagCircle49h12",   {tagCircle49h12_create,   tagCircle49h12_destroy}},
-    {"tagCustom48h12",   {tagCustom48h12_create,   tagCustom48h12_destroy}},
+    {"tag16h5", {tag16h5_create, tag16h5_destroy}},
+    {"tag25h9", {tag25h9_create, tag25h9_destroy}},
+    {"tag36h10", {tag36h10_create, tag36h10_destroy}},
+    {"tag36h11", {tag36h11_create, tag36h11_destroy}},
+    {"tagCircle21h7", {tagCircle21h7_create, tagCircle21h7_destroy}},
+    {"tagCircle49h12", {tagCircle49h12_create, tagCircle49h12_destroy}},
+    {"tagCustom48h12", {tagCustom48h12_create, tagCustom48h12_destroy}},
     {"tagStandard41h12", {tagStandard41h12_create, tagStandard41h12_destroy}},
     {"tagStandard52h13", {tagStandard52h13_create, tagStandard52h13_destroy}},
   };
@@ -63,9 +63,9 @@ std::array<double, 36> computeCovariance(
   constexpr double kSigma2Floor = 0.25;
 
   const cv::Mat R = (cv::Mat_<double>(3, 3) <<
-      R_arr[0], R_arr[1], R_arr[2],
-      R_arr[3], R_arr[4], R_arr[5],
-      R_arr[6], R_arr[7], R_arr[8]);
+    R_arr[0], R_arr[1], R_arr[2],
+    R_arr[3], R_arr[4], R_arr[5],
+    R_arr[6], R_arr[7], R_arr[8]);
   cv::Mat rvec;
   cv::Rodrigues(R, rvec);
   const cv::Mat tvec =
@@ -76,9 +76,9 @@ std::array<double, 36> computeCovariance(
   // ideal-tag homography enumeration so det.p[0..3] pairs as:
   //   det.p[0] ↔ top-left, [1] top-right, [2] bottom-right, [3] bottom-left.
   const std::vector<cv::Point3d> object_pts = {
-    {-h,  h, 0.0},
-    { h,  h, 0.0},
-    { h, -h, 0.0},
+    {-h, h, 0.0},
+    {h, h, 0.0},
+    {h, -h, 0.0},
     {-h, -h, 0.0},
   };
   const std::vector<cv::Point2d> image_pts = {
@@ -131,9 +131,9 @@ std::optional<Pose> solveOpenCv(
   // SOLVEPNP_IPPE_SQUARE and matches apriltag's H homography enumeration
   // so det.p[i] pairs with object_pts[i] for i in 0..3.
   const std::vector<cv::Point3d> object_pts = {
-    {-h,  h, 0.0},
-    { h,  h, 0.0},
-    { h, -h, 0.0},
+    {-h, h, 0.0},
+    {h, h, 0.0},
+    {h, -h, 0.0},
     {-h, -h, 0.0},
   };
   std::vector<cv::Point2d> image_pts = {
@@ -204,9 +204,9 @@ std::optional<Pose> solveApriltag(
   matd_destroy(pose.t);
 
   const cv::Mat K = (cv::Mat_<double>(3, 3) <<
-      fx, 0.0, cx,
-      0.0, fy, cy,
-      0.0, 0.0, 1.0);
+    fx, 0.0, cx,
+    0.0, fy, cy,
+    0.0, 0.0, 1.0);
   const cv::Mat D = cv::Mat::zeros(5, 1, CV_64F);
   p.covariance = computeCovariance(det, tag_size, p.R, p.t, K, D);
   return p;
@@ -306,11 +306,11 @@ Detector::Detector(const apriltag3_ros::Params & params)
       g.tag_frame_prefix.empty() ? params.tag_frame_prefix : g.tag_frame_prefix;
 
     groups_.push_back(Group{
-          name, g.family,
-          static_cast<int>(g.id_begin),
-          static_cast<int>(g.id_end),
-          g.size,
-          prefix});
+        name, g.family,
+        static_cast<int>(g.id_begin),
+        static_cast<int>(g.id_end),
+        g.size,
+        prefix});
 
     if (created.find(g.family) == created.end()) {
       auto reg_it = familyRegistry().find(g.family);
@@ -407,9 +407,9 @@ std::vector<Detection> Detector::detect(
   const double cx = P(0, 2);
   const double cy = P(1, 2);
   const cv::Mat K = (cv::Mat_<double>(3, 3) <<
-      fx, 0.0, cx,
-      0.0, fy, cy,
-      0.0, 0.0, 1.0);
+    fx, 0.0, cx,
+    0.0, fy, cy,
+    0.0, 0.0, 1.0);
   const cv::Mat D = cv::Mat::zeros(5, 1, CV_64F);
 
   std::vector<Detection> out;
