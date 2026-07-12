@@ -59,13 +59,13 @@ ros2 launch apriltag3_ros apriltag_detector.launch.py \
 
 ## 설정
 
-파라미터는 `generate_parameter_library`로 선언됩니다. 검증 규칙을 포함한 전체 목록은 [`apriltag_detector_parameters.yaml`](apriltag3_ros/src/apriltag_detector_parameters.yaml)을 참조하세요. 주요 항목:
+파라미터는 `generate_parameter_library`로 선언됩니다. 모든 파라미터의 타입·기본값·검증·튜닝 설명은 **[설정 가이드](docs/CONFIGURATION_GUIDE.ko.md)**를 참조하세요. 주요 항목:
 
 - **검출기** — `quad_decimate`, `quad_sigma`, `decode_sharpening`, `nthreads`, `decision_margin_min`.
-- **포즈** — `pose_method`: `orthogonal_iteration`(기본), `homography`, `ippe_square`, `iterative`.
+- **포즈** — `pose_method`: `orthogonal_iteration`(기본), `homography`, `ippe_square`, `iterative`; `tag_pose_rotation_rpy`로 모든 태그 포즈에 고정 `[roll, pitch, yaw]`(도) 오프셋 적용(예: `[0, 180, 0]`은 z축을 태그 바깥으로 뒤집음).
 - **TF** — `publish_tf`, `tag_frame_prefix`.
 
-런타임 재설정이 가능한 것은 `detection_rate`, `pose_method`, `decision_margin_min` 뿐이며, 나머지는 읽기 전용(YAML·런치 인자로 설정)입니다.
+런타임 재설정이 가능한 것은 `detection_rate`, `pose_method`, `decision_margin_min`, `tag_pose_rotation_rpy` 뿐이며, 나머지는 읽기 전용(YAML·런치 인자로 설정)입니다.
 
 ### 태그 그룹
 
