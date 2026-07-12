@@ -226,6 +226,39 @@ std::optional<Pose> solvePose(
   return solveApriltag(det, tag_size, method, fx, fy, cx, cy);
 }
 
+// Rotation matrix (row-major 3x3) from roll/pitch/yaw in DEGREES, ROS ZYX
+// convention: R = Rz(yaw) * Ry(pitch) * Rx(roll).
+std::array<double, 9> rpyDegToMatrix(double roll_deg, double pitch_deg, double yaw_deg)
+{
+  constexpr double kDeg2Rad = 0.017453292519943295;
+  const double r = roll_deg * kDeg2Rad;
+  const double p = pitch_deg * kDeg2Rad;
+  const double y = yaw_deg * kDeg2Rad;
+  const double cr = std::cos(r), sr = std::sin(r);
+  const double cp = std::cos(p), sp = std::sin(p);
+  const double cy = std::cos(y), sy = std::sin(y);
+  return {
+    cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr,
+    sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr,
+    -sp, cp * sr, cp * cr};
+}
+
+// Row-major 3x3 matrix product A * B.
+std::array<double, 9> matMul3(const std::array<double, 9> & a, const std::array<double, 9> & b)
+{
+  std::array<double, 9> c{};
+  for (int i = 0; i < 3; ++i) {
+    for (int j = 0; j < 3; ++j) {
+      double s = 0.0;
+      for (int k = 0; k < 3; ++k) {
+        s += a[i * 3 + k] * b[k * 3 + j];
+      }
+      c[i * 3 + j] = s;
+    }
+  }
+  return c;
+}
+
 }  // namespace
 
 Detector::Detector(const apriltag3_ros::Params & params)
@@ -246,6 +279,8 @@ Detector::Detector(const apriltag3_ros::Params & params)
   td_->qtp.max_line_fit_mse = static_cast<float>(params.qtp.max_line_fit_mse);
   td_->qtp.min_white_black_diff = static_cast<int>(params.qtp.min_white_black_diff);
   td_->qtp.deglitch = params.qtp.deglitch ? 1 : 0;
+
+  updatePoseRotation(params);
 
   const int bits_corrected = static_cast<int>(params.max_hamming);
 
@@ -310,6 +345,14 @@ void Detector::updateRuntimeParams(const apriltag3_ros::Params & params)
 {
   pose_method_ = params.pose_method;
   decision_margin_min_ = params.decision_margin_min;
+  updatePoseRotation(params);
+}
+
+void Detector::updatePoseRotation(const apriltag3_ros::Params & params)
+{
+  const auto & rpy = params.tag_pose_rotation_rpy;   // [roll, pitch, yaw] deg, fixed size 3
+  pose_rotation_R_ = rpyDegToMatrix(rpy[0], rpy[1], rpy[2]);
+  apply_pose_rotation_ = (rpy[0] != 0.0 || rpy[1] != 0.0 || rpy[2] != 0.0);
 }
 
 const Detector::Group * Detector::findGroup(
@@ -399,6 +442,11 @@ std::vector<Detection> Detector::detect(
     d.size = g->size;
     d.tag_frame_prefix = g->tag_frame_prefix;
     d.pose = solvePose(*det, g->size, pose_method_, K, D, fx, fy, cx, cy);
+    if (apply_pose_rotation_ && d.pose.has_value()) {
+      // Reconcile the AprilTag frame convention with the application's by
+      // rotating each tag's orientation in its own frame: R_out = R_tag * R_off.
+      d.pose->R = matMul3(d.pose->R, pose_rotation_R_);
+    }
 
     out.push_back(std::move(d));
   }

@@ -88,12 +88,20 @@ private:
 
   const Group * findGroup(const std::string & family, int id) const;
 
+  // Recompute the pose rotation offset from `tag_pose_rotation_rpy`.
+  void updatePoseRotation(const apriltag3_ros::Params & params);
+
   apriltag_detector_t * td_;
   std::vector<std::pair<std::string, apriltag_family_t *>> families_;
   std::vector<Group> groups_;
 
   std::string pose_method_;
   double decision_margin_min_;
+
+  // Fixed orientation offset applied to every tag pose (R_out = R_tag * R_off),
+  // row-major 3x3. Identity by default; `apply_pose_rotation_` gates the work.
+  std::array<double, 9> pose_rotation_R_{1, 0, 0, 0, 1, 0, 0, 0, 1};
+  bool apply_pose_rotation_ = false;
 };
 
 }  // namespace apriltag3_ros
