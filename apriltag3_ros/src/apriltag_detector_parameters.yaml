@@ -1,0 +1,284 @@
+apriltag3_ros:
+  # ── I/O ──────────────────────────────────────────────────────────────
+  # Input is assumed to be a rectified image (e.g. image_proc/rectify_node
+  # output). The companion camera_info topic is derived automatically by
+  # image_transport::CameraSubscriber as the sibling of `image_topic`
+  # (`<base>/../camera_info`), so it has no separate parameter.
+  image_topic:
+    type: string
+    default_value: "image_rect"
+    description: "Input rectified image topic (base name for image_transport)."
+    read_only: true
+    validation:
+      not_empty<>: null
+
+  image_transport:
+    type: string
+    default_value: "raw"
+    description: >
+      Transport plugin name passed to image_transport (raw, compressed,
+      theora, ...). Read at startup by TransportHints; runtime changes
+      are not applied.
+    read_only: true
+    validation:
+      not_empty<>: null
+
+  # ── Processing rate ──────────────────────────────────────────────────
+  # Dynamically reconfigurable at runtime via `ros2 param set`.
+  detection_rate:
+    type: double
+    default_value: 0.0
+    description: >
+      Upper bound on detection frequency in Hz (frame throttle). The node
+      still subscribes to every image, but runs detection + pose estimation
+      at most this often, always on the most recent frame; frames that
+      arrive too soon are dropped. The effective rate is therefore
+      min(camera_fps, detection_rate). Timing uses the node clock, so it
+      respects use_sim_time. 0 (default) disables throttling and processes
+      every received frame, preserving the original behavior.
+      Dynamically reconfigurable at runtime.
+    validation:
+      gt_eq<>: 0.0
+
+  # ── Detector tunables (apriltag_detector_t direct fields) ────────────
+  # Read-only: applied once at construction. Changing these requires
+  # rebuilding the underlying apriltag_detector_t, so they are fixed at
+  # startup (set them via the params YAML / launch arguments).
+  nthreads:
+    type: int
+    default_value: 1
+    description: "Number of worker threads used by the detector."
+    read_only: true
+    validation:
+      gt_eq<>: 1
+
+  quad_decimate:
+    type: double
+    default_value: 2.0
+    description: >
+      Decimate input image by this factor before quad detection. Higher =
+      faster but may miss small/distant tags. Decoding still uses full
+      resolution.
+    read_only: true
+    validation:
+      gt_eq<>: 1.0
+
+  quad_sigma:
+    type: double
+    default_value: 0.0
+    description: >
+      Gaussian blur sigma (px) applied to the segmentation image. ~0.8
+      helps on noisy inputs.
+    read_only: true
+
+  refine_edges:
+    type: bool
+    default_value: true
+    description: >
+      Snap quad edges to strong gradients. Ignored when quad_decimate == 1.
+    read_only: true
+
+  decode_sharpening:
+    type: double
+    default_value: 0.25
+    description: "Sharpening applied to the decoded image. Helps small tags."
+    read_only: true
+
+  # ── Quad threshold parameters (apriltag_detector_t::qtp) ─────────────
+  # Read-only: part of the detector configuration fixed at construction.
+  qtp:
+    min_cluster_pixels:
+      type: int
+      default_value: 5
+      description: "Reject quads with fewer than this many pixels."
+      read_only: true
+      validation:
+        gt_eq<>: 1
+
+    max_nmaxima:
+      type: int
+      default_value: 10
+      description: "Max corner candidates per pixel cluster."
+      read_only: true
+      validation:
+        gt_eq<>: 1
+
+    critical_rad:
+      type: double
+      default_value: 0.17453293
+      description: >
+        Reject edge pairs whose angle is within this (radians) of straight
+        or 180°. 0 disables the check. Default is 10°.
+      read_only: true
+      validation:
+        gt_eq<>: 0.0
+
+    max_line_fit_mse:
+      type: double
+      default_value: 10.0
+      description: "Max MSE allowed when fitting lines to contours."
+      read_only: true
+      validation:
+        gt_eq<>: 0.0
+
+    min_white_black_diff:
+      type: int
+      default_value: 5
+      description: "Minimum white-vs-black brightness gap (0-255)."
+      read_only: true
+      validation:
+        bounds<>: [0, 255]
+
+    deglitch:
+      type: bool
+      default_value: false
+      description: >
+        Deglitch the thresholded image. Useful only on very noisy inputs;
+        slows detection.
+      read_only: true
+
+  # ── Family / max hamming ─────────────────────────────────────────────
+  max_hamming:
+    type: int
+    default_value: 0
+    description: >
+      Maximum Hamming error bits corrected during decode. Library hard
+      limit is 2 (apriltag.h); larger values explode memory and false
+      positive rates.
+    read_only: true
+    validation:
+      bounds<>: [0, 2]
+
+  # ── Tag groups ───────────────────────────────────────────────────────
+  # Each group declares a family and a contiguous tag-ID range that
+  # share a common physical size. Activate a group by listing its name
+  # in `tag_groups` and configuring <group>.{family,id_begin,id_end,size}.
+  tag_groups:
+    type: string_array
+    default_value: []
+    description: >
+      Names of the tag groups in use. For each name <g> listed here,
+      configure <g>.family, <g>.id_begin, <g>.id_end, <g>.size.
+    read_only: true
+
+  # Read-only: groups (and their per-group fields) are resolved into the
+  # detector's family table at construction and fixed for the node lifetime.
+  __map_tag_groups:
+    family:
+      type: string
+      default_value: "tag36h11"
+      description: "AprilTag family used for this group."
+      read_only: true
+      validation:
+        one_of<>: [["tag16h5",
+                    "tag25h9",
+                    "tag36h10",
+                    "tag36h11",
+                    "tagCircle21h7",
+                    "tagCircle49h12",
+                    "tagCustom48h12",
+                    "tagStandard41h12",
+                    "tagStandard52h13"]]
+
+    id_begin:
+      type: int
+      default_value: 0
+      description: "First tag ID belonging to this group (inclusive)."
+      read_only: true
+      validation:
+        gt_eq<>: 0
+
+    id_end:
+      type: int
+      default_value: 0
+      description: "Last tag ID belonging to this group (inclusive). Must be >= id_begin."
+      read_only: true
+      validation:
+        gt_eq<>: 0
+
+    size:
+      type: double
+      default_value: 0.05
+      description: "Physical side length (meters) of every tag in this group."
+      read_only: true
+      validation:
+        gt<>: 0.0
+
+    tag_frame_prefix:
+      type: string
+      default_value: ""
+      description: >
+        Per-group override for the TF child-frame prefix. When empty
+        (default) the global tag_frame_prefix is used instead. Allows
+        groups to publish under distinct namespaces (e.g. stag_ vs
+        dock_) while sharing the same detector instance.
+      read_only: true
+
+  # ── Pose estimation ──────────────────────────────────────────────────
+  # Dynamically reconfigurable at runtime via `ros2 param set`.
+  pose_method:
+    type: string
+    default_value: "orthogonal_iteration"
+    description: >
+      Tag→camera pose solver.
+      'orthogonal_iteration' — apriltag estimate_tag_pose (Lu/Hager/Mjolsness
+         orthogonal iteration). README-recommended default.
+      'homography'           — apriltag estimate_pose_for_tag_homography
+         (single-shot from the homography decomposition).
+      'ippe_square'          — cv::SOLVEPNP_IPPE_SQUARE: analytical 4-point
+         solver tailored to planar square markers.
+      'iterative'            — cv::SOLVEPNP_ITERATIVE: Levenberg-Marquardt
+         PnP refinement.
+      Dynamically reconfigurable at runtime.
+    validation:
+      one_of<>: [["orthogonal_iteration",
+                  "homography",
+                  "ippe_square",
+                  "iterative"]]
+
+  # Dynamically reconfigurable at runtime via `ros2 param set`.
+  tag_pose_rotation_rpy:
+    type: double_array
+    default_value: [0.0, 0.0, 0.0]
+    description: >
+      Fixed rotation offset [roll, pitch, yaw] in DEGREES applied to every
+      detected tag's pose, expressed in the tag's own frame
+      (R_out = R_tag * R_offset) using the ROS ZYX (yaw*pitch*roll)
+      convention. Reconciles the AprilTag frame convention with the
+      application's — e.g. [0, 180, 0] flips the z-axis to point out of the
+      tag (as in the MathWorks AR AprilTag example). [0, 0, 0] (default)
+      leaves the pose unchanged. Only orientation is rotated; translation is
+      untouched. Dynamically reconfigurable at runtime.
+    validation:
+      fixed_size<>: 3
+
+  # Dynamically reconfigurable at runtime via `ros2 param set`.
+  decision_margin_min:
+    type: double
+    default_value: 0.0
+    description: >
+      Drop detections whose decision_margin falls below this threshold.
+      Useful for rejecting low-quality decodes (false positives) on small
+      or distant tags. 0 disables the filter.
+      Dynamically reconfigurable at runtime.
+    validation:
+      gt_eq<>: 0.0
+
+  # ── TF broadcasting ──────────────────────────────────────────────────
+  # Read-only: the TF broadcaster is created (or not) once at construction.
+  publish_tf:
+    type: bool
+    default_value: true
+    description: >
+      Broadcast a TF for every detected tag (parent = image header.frame_id,
+      child = <tag_frame_prefix><id>). Skipped per-detection if its pose
+      solver failed.
+    read_only: true
+
+  tag_frame_prefix:
+    type: string
+    default_value: "tag_"
+    description: >
+      Default prefix for the per-tag TF child frame id (e.g. tag_5).
+      Used when a group does not set its own `tag_frame_prefix`.
+    read_only: true
