@@ -1,0 +1,22 @@
+# Per-branch CI for this Open Feach ROS 2 package.
+#
+# Runs on push and pull_request to each distro branch and tests that branch
+# against ITS OWN distro. The distro is inferred from the branch name by the
+# reusable workflow, so there is nothing to configure here.
+name: CI
+
+on:
+  push:
+    branches: [rolling, jazzy, lyrical]
+  pull_request:
+    branches: [rolling, jazzy, lyrical]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: open-feach/.github/.github/workflows/ros-ci.yml@main
+    # `distros` intentionally omitted -> inferred from the branch
+    # (rolling / jazzy / lyrical).
