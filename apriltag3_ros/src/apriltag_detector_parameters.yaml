@@ -237,6 +237,22 @@ apriltag3_ros:
                   "iterative"]]
 
   # Dynamically reconfigurable at runtime via `ros2 param set`.
+  tag_pose_rotation_rpy:
+    type: double_array
+    default_value: [0.0, 0.0, 0.0]
+    description: >
+      Fixed rotation offset [roll, pitch, yaw] in DEGREES applied to every
+      detected tag's pose, expressed in the tag's own frame
+      (R_out = R_tag * R_offset) using the ROS ZYX (yaw*pitch*roll)
+      convention. Reconciles the AprilTag frame convention with the
+      application's — e.g. [0, 180, 0] flips the z-axis to point out of the
+      tag (as in the MathWorks AR AprilTag example). [0, 0, 0] (default)
+      leaves the pose unchanged. Only orientation is rotated; translation is
+      untouched. Dynamically reconfigurable at runtime.
+    validation:
+      fixed_size<>: 3
+
+  # Dynamically reconfigurable at runtime via `ros2 param set`.
   decision_margin_min:
     type: double
     default_value: 0.0

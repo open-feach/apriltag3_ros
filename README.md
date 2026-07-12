@@ -59,13 +59,13 @@ Poses are in the camera optical frame (`image.header.frame_id`); TF child frames
 
 ## Configuration
 
-Parameters are declared via `generate_parameter_library`; see [`apriltag_detector_parameters.yaml`](apriltag3_ros/src/apriltag_detector_parameters.yaml) for the complete set with validation rules. Highlights:
+Parameters are declared via `generate_parameter_library`. See the **[Configuration Guide](docs/CONFIGURATION_GUIDE.md)** for the full reference — every parameter with types, defaults, validation, and tuning notes. Highlights:
 
 - **Detector** — `quad_decimate`, `quad_sigma`, `decode_sharpening`, `nthreads`, `decision_margin_min`.
-- **Pose** — `pose_method`: `orthogonal_iteration` (default), `homography`, `ippe_square`, `iterative`.
+- **Pose** — `pose_method`: `orthogonal_iteration` (default), `homography`, `ippe_square`, `iterative`; `tag_pose_rotation_rpy` applies a fixed `[roll, pitch, yaw]` (deg) offset to every tag pose (e.g. `[0, 180, 0]` flips z out of the tag).
 - **TF** — `publish_tf`, `tag_frame_prefix`.
 
-Only `detection_rate`, `pose_method`, and `decision_margin_min` are runtime-reconfigurable; the rest are read-only (set via YAML or launch args).
+Only `detection_rate`, `pose_method`, `decision_margin_min`, and `tag_pose_rotation_rpy` are runtime-reconfigurable; the rest are read-only (set via YAML or launch args).
 
 ### Tag groups
 

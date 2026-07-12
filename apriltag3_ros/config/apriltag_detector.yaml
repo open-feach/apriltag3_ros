@@ -42,6 +42,11 @@ apriltag_detector:
     # orthogonal_iteration | homography | ippe_square | iterative
     pose_method: orthogonal_iteration
 
+    # Fixed [roll, pitch, yaw] offset (degrees) applied to every tag pose in
+    # its own frame (R_out = R_tag * R_offset). e.g. [0, 180, 0] flips the
+    # z-axis to point out of the tag. [0, 0, 0] = unchanged.
+    tag_pose_rotation_rpy: [0.0, 0.0, 0.0]
+
     # ── TF broadcasting ──────────────────────────────────────────────
     publish_tf: true
     tag_frame_prefix: "tag_"           # default; groups may override
