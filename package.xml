@@ -4,7 +4,7 @@
   <name>apriltag3_ros</name>
   <version>0.0.0</version>
   <description>AprilTag 3 detection for ROS 2 (rolling).</description>
-  <maintainer email="102133986+NTques@users.noreply.github.com">JaeHyeok Lee</maintainer>
+  <maintainer email="openfeach@googlegroups.com">Open Feach Robotics</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
