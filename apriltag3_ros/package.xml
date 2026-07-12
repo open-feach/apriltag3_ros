@@ -3,7 +3,7 @@
 <package format="3">
   <name>apriltag3_ros</name>
   <version>0.0.0</version>
-  <description>AprilTag 3 detection for ROS 2 (rolling).</description>
+  <description>ROS 2 wrapper for the AprilTag 3 library: tag detection and pose estimation.</description>
   <maintainer email="openfeach@googlegroups.com">Open Feach Robotics</maintainer>
   <license>Apache-2.0</license>
 
@@ -11,6 +11,17 @@
 
   <depend>rclcpp</depend>
   <depend>rclcpp_components</depend>
+  <depend>sensor_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>image_transport</depend>
+  <depend>image_geometry</depend>
+  <depend>cv_bridge</depend>
+  <depend>libopencv-dev</depend>
+  <depend>apriltag</depend>
+  <depend>apriltag3_msgs</depend>
+  <depend>tf2</depend>
+  <depend>tf2_ros</depend>
+  <depend>generate_parameter_library</depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
